@@ -1,9 +1,10 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const compression = require('compression');
 const path = require('path');
 const { checkListing } = require('./services/checkListing');
+const { validateListing } = require('./services/validateListing');
 const { importListing } = require('./services/tradeMeImport');
 const secondOpinion = require('./services/secondOpinion');
 
@@ -26,6 +27,42 @@ const port = process.env.PORT || 3000;
 // from ever being reachable by anyone but you without a conscious decision to change it
 const host = process.env.HOST || '127.0.0.1';
 
+// the link importer renders Trade Me pages in a headless browser, which their
+// robots.txt disallows (see the README). it stays available for local use, but
+// can be switched off entirely with LISTING_IMPORT=off, and the UI hides it when it is
+function isImportEnabled() {
+  return (process.env.LISTING_IMPORT || 'on').toLowerCase() !== 'off';
+}
+
+// Express advertises itself in every response by default, nothing needs that
+app.disable('x-powered-by');
+
+// a strict content security policy is the second line of defence behind the
+// frontend never using innerHTML for listing text: even if something did slip
+// through, inline scripts and event handlers simply won't run. the only third
+// party origins are Google Fonts
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
 // gzip the HTML/CSS/JS and JSON responses, cheap to add and shrinks what actually
 // goes over the wire, mostly noticeable on a slow connection
 app.use(compression());
@@ -37,7 +74,9 @@ app.use(express.json({ limit: '20kb' }));
 // an hour of caching means a repeat visit doesn't even need the conditional GET
 // round trip for the CSS/JS, cheap since none of this changes between deploys
 // of the same running process
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+// `extensions` lets the content pages live at /advice, /red-flags etc. without
+// a router for each one
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', extensions: ['html'] }));
 
 // nothing fancy, just enough visibility to see what's hitting the server and how
 // long it took, which matters once a route is calling out to an external API
@@ -63,13 +102,20 @@ const checkLimiter = rateLimit({
   message: { error: 'too many checks from this address, try again later' },
 });
 
-app.post('/api/check', checkLimiter, async (req, res) => {
-  const listing = req.body;
+// lets the page tell people up front whether the AI second opinion and the
+// link importer are available, rather than finding out after submitting.
+// exposes two booleans and nothing else, never the key or the model
+app.get('/api/status', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ aiConfigured: secondOpinion.isConfigured(), importEnabled: isImportEnabled() });
+});
 
-  // req.body can be anything a client sends, guard against arrays/null/non-objects
-  // before the rules start reading properties off it
-  if (!listing || typeof listing !== 'object' || Array.isArray(listing)) {
-    return res.status(400).json({ error: 'listing must be a JSON object' });
+app.post('/api/check', checkLimiter, async (req, res) => {
+  // req.body can be anything a client sends, validateListing rejects anything
+  // that isn't a plain object with sensible values before a rule ever sees it
+  const { listing, errors } = validateListing(req.body);
+  if (errors) {
+    return res.status(400).json({ error: errors[0].field ? `${errors[0].field} ${errors[0].message}` : errors[0].message, fields: errors });
   }
 
   const result = await checkListing(listing);
@@ -86,20 +132,48 @@ const importLimiter = rateLimit({
   message: { error: 'too many imports from this address, try again later' },
 });
 
-app.post('/api/import', importLimiter, async (req, res) => {
+// a URL can't be anywhere near this long, rejecting early keeps a giant string
+// away from the URL parser
+const MAX_URL_LENGTH = 500;
+
+const IMPORT_ERROR_STATUS = {
+  'invalid-url': 400,
+  busy: 503,
+  redirected: 422,
+  'fetch-failed': 422,
+};
+
+app.post('/api/import', (req, res, next) => {
+  if (!isImportEnabled()) {
+    return res.status(404).json({ error: 'listing import is turned off on this server' });
+  }
+  next();
+}, importLimiter, async (req, res) => {
   const url = req.body?.url;
 
-  if (typeof url !== 'string' || !url) {
+  if (typeof url !== 'string' || !url.trim()) {
     return res.status(400).json({ error: 'a listing url is required' });
   }
+  if (url.length > MAX_URL_LENGTH) {
+    return res.status(400).json({ error: 'that does not look like a valid URL' });
+  }
 
-  const result = await importListing(url);
+  const result = await importListing(url.trim());
 
   if (result.error) {
-    return res.status(422).json({ error: result.error });
+    return res.status(IMPORT_ERROR_STATUS[result.code] || 422).json({ error: result.error, code: result.code });
   }
 
   res.json(result);
+});
+
+// unknown API routes get JSON, unknown pages get the designed 404 page
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'not found' });
+});
+
+app.use((req, res) => {
+  res.status(404).sendFile(path.join(__dirname, 'public', '404.html'));
 });
 
 // keep error details out of the response and log them server-side instead.
@@ -107,7 +181,13 @@ app.post('/api/import', importLimiter, async (req, res) => {
 // bad request body, anything else reaching here is an actual bug, not the
 // client's fault, so it gets a 500 rather than being lumped in as a 400
 app.use((err, req, res, next) => {
-  console.error(err);
+  // body-parser errors carry the raw request body on them, which is listing
+  // text, so those only log their type. everything else logs in full
+  if (err.type === 'entity.too.large' || err.type === 'entity.parse.failed') {
+    console.error(`Rejected request body: ${err.type}`);
+  } else {
+    console.error(err);
+  }
 
   if (err.type === 'entity.too.large') {
     return res.status(413).json({ error: 'listing is too large' });
@@ -118,9 +198,15 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'something went wrong processing that request' });
 });
 
-app.listen(port, host, () => {
-  console.log(`Trade Me Listing Checker running on http://${host}:${port}`);
-  if (!secondOpinion.isConfigured()) {
-    console.warn('AI_API_KEY is not set, the second opinion fallback will be skipped on every check');
-  }
-});
+// only listen when run directly, so tests can require the app and start it on
+// a random port of their own
+if (require.main === module) {
+  app.listen(port, host, () => {
+    console.log(`Trade Me Listing Checker running on http://${host}:${port}`);
+    if (!secondOpinion.isConfigured()) {
+      console.warn('AI_API_KEY is not set, the second opinion fallback will be skipped on every check');
+    }
+  });
+}
+
+module.exports = { app };

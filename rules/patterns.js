@@ -1,6 +1,8 @@
 // each rule below is a plain function: (listing) -> result or null. `null` means
-// the rule found nothing, a result is always { id, severity, message } where
-// severity is 'medium' or 'high'. to add a new rule, write a function in that
+// the rule found nothing, a result is always { id, severity, message, evidence }
+// where severity is 'medium' or 'high'. `evidence` is a list of the exact things
+// in the listing that tripped the rule, { field, match, context? }, kept separate
+// from `message` so the UI can show what was observed apart from what it might mean. to add a new rule, write a function in that
 // shape and add it to the `rules` array near the bottom of this file, runChecks
 // and the route handler don't need to know anything changed.
 
@@ -35,6 +37,31 @@ const HEDGE_PHRASES = [
   'similar to',
 ];
 
+// the evidence for a rule should be the listing's own words, not our lowercased
+// copy of them, so this finds the phrase in the original text and returns it
+// with a little surrounding context. bounded slices only, nothing user-controlled
+// ends up inside a regex
+const CONTEXT_CHARS = 40;
+
+function excerptAround(text, phrase) {
+  const source = toText(text);
+  const index = source.toLowerCase().indexOf(phrase.toLowerCase());
+  if (index === -1) return { match: phrase };
+
+  const match = source.slice(index, index + phrase.length);
+  const start = Math.max(0, index - CONTEXT_CHARS);
+  const end = Math.min(source.length, index + phrase.length + CONTEXT_CHARS);
+  const before = source.slice(start, index).replace(/\s+/g, ' ');
+  const after = source.slice(index + phrase.length, end).replace(/\s+/g, ' ');
+  const context = `${start > 0 ? '…' : ''}${before}${match}${after}${end < source.length ? '…' : ''}`;
+
+  return { match, context };
+}
+
+function evidenceFor(field, text, phrases) {
+  return phrases.map((phrase) => ({ field, ...excerptAround(text, phrase) }));
+}
+
 function findHedgePhrases(text) {
   const lower = toText(text).toLowerCase();
   return HEDGE_PHRASES.filter((phrase) => lower.includes(phrase));
@@ -56,6 +83,10 @@ function checkHedgeLanguage(listing) {
     id: 'hedge-language',
     severity,
     message: `${location} contains hedging language ("${foundIn.join('", "')}") that can disclaim branding without actually saying the item isn't the real product`,
+    evidence: [
+      ...evidenceFor('title', listing.title, titleHits),
+      ...evidenceFor('description', listing.description, descriptionHits),
+    ],
   };
 }
 
@@ -97,6 +128,7 @@ const LOCAL_STOCK_WORDS = [
 function checkVagueSourcing(listing) {
   const combined = `${toText(listing.title)} ${toText(listing.description)}`.toLowerCase();
   const sourcingHits = SOURCING_PHRASES.filter((phrase) => combined.includes(phrase));
+  const titleLower = toText(listing.title).toLowerCase();
 
   if (sourcingHits.length === 0) return null;
 
@@ -116,6 +148,12 @@ function checkVagueSourcing(listing) {
     id: 'vague-sourcing',
     severity,
     message: `listing uses vague sourcing language ("${sourcingHits.join('", "')}")${missingNote}`,
+    evidence: sourcingHits.map((phrase) =>
+      titleLower.includes(phrase)
+        ? { field: 'title', ...excerptAround(listing.title, phrase) }
+        : { field: 'description', ...excerptAround(listing.description, phrase) },
+    ),
+    missing,
   };
 }
 
@@ -133,9 +171,12 @@ function checkSellerFeedback(listing) {
   const price = toNumber(listing.price);
   const reviewCount = toNumber(feedback.reviewCount);
   const flags = [];
+  const evidence = [];
 
   if (price !== null && price >= HIGH_VALUE_THRESHOLD && reviewCount !== null && reviewCount < LOW_REVIEW_COUNT) {
     flags.push(`only ${reviewCount} review${reviewCount === 1 ? '' : 's'} on a $${price} item`);
+    evidence.push({ field: 'reviewCount', match: `${reviewCount} review${reviewCount === 1 ? '' : 's'}` });
+    evidence.push({ field: 'price', match: `$${price}` });
   }
 
   const memberSinceRaw = feedback.memberSince;
@@ -146,6 +187,7 @@ function checkSellerFeedback(listing) {
       if (daysSinceJoining >= 0 && daysSinceJoining < RECENT_ACCOUNT_DAYS) {
         const days = Math.floor(daysSinceJoining);
         flags.push(`seller account is only ${days} day${days === 1 ? '' : 's'} old`);
+        evidence.push({ field: 'memberSince', match: `joined ${days} day${days === 1 ? '' : 's'} ago` });
       }
     }
   }
@@ -156,6 +198,7 @@ function checkSellerFeedback(listing) {
     id: 'seller-feedback',
     severity: flags.length > 1 ? 'high' : 'medium',
     message: `seller feedback looks thin for this listing: ${flags.join('; ')}`,
+    evidence,
   };
 }
 
@@ -195,9 +238,9 @@ const BOILERPLATE_PHRASES = [
   'as advertised',
 ];
 
-function countBoilerplatePhrases(text) {
+function findBoilerplatePhrases(text) {
   const lower = text.toLowerCase();
-  return BOILERPLATE_PHRASES.filter((phrase) => lower.includes(phrase)).length;
+  return BOILERPLATE_PHRASES.filter((phrase) => lower.includes(phrase));
 }
 
 function checkTemplatedDescription(listing) {
@@ -208,22 +251,27 @@ function checkTemplatedDescription(listing) {
   // a leftover double space is often what's left when a template's product-name
   // placeholder gets deleted without anyone tidying up the gap
   const doubleSpaceCount = (description.match(/ {2,}/g) || []).length;
-  const boilerplateCount = countBoilerplatePhrases(description);
+  const boilerplateHits = findBoilerplatePhrases(description);
+  const boilerplateCount = boilerplateHits.length;
 
   const signals = [];
+  const evidence = [];
 
   if (placeholderHits.length > 0) {
     signals.push(`leftover placeholder text ("${placeholderHits.join('", "')}")`);
+    evidence.push(...evidenceFor('description', description, placeholderHits));
   }
 
   if (doubleSpaceCount >= 2) {
     signals.push('repeated double spaces, often left behind when a product name is swapped out of a template');
+    evidence.push({ field: 'description', match: `${doubleSpaceCount} runs of repeated spaces` });
   }
 
   // three or more of these stacked together with nothing else is a stronger tell than
   // any single phrase, most real listings mix in at least one specific detail
   if (boilerplateCount >= 3) {
     signals.push('reads like generic marketing boilerplate with no specific detail about this item, no size, model, quantity, or anything else that pins it to this listing');
+    evidence.push(...evidenceFor('description', description, boilerplateHits));
   }
 
   if (signals.length === 0) return null;
@@ -232,6 +280,7 @@ function checkTemplatedDescription(listing) {
     id: 'templated-description',
     severity: placeholderHits.length > 0 ? 'high' : 'medium',
     message: `description looks templated: ${signals.join('; ')}`,
+    evidence,
   };
 }
 

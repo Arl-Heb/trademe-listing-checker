@@ -12,23 +12,35 @@ function validateListingUrl(rawUrl) {
   try {
     parsed = new URL(rawUrl);
   } catch {
-    return { error: 'that does not look like a valid URL' };
+    return { error: 'that does not look like a valid URL', code: 'invalid-url' };
   }
 
   if (parsed.protocol !== 'https:') {
-    return { error: 'listing URL must use https' };
+    return { error: 'listing URL must use https', code: 'invalid-url' };
   }
   if (!ALLOWED_HOSTS.has(parsed.hostname)) {
-    return { error: 'only trademe.co.nz listing links are supported' };
+    return { error: 'only trademe.co.nz listing links are supported', code: 'invalid-url' };
   }
   if (!LISTING_PATH_PATTERN.test(parsed.pathname)) {
-    return { error: 'that does not look like a marketplace listing link' };
+    return { error: 'that does not look like a marketplace listing link', code: 'invalid-url' };
   }
 
   return { url: parsed.toString() };
 }
 
 const NAVIGATION_TIMEOUT_MS = 20000;
+
+// every import is a whole headless browser. the per-IP rate limit in server.js
+// stops one person hammering it, this stops several people at once from
+// stacking up browsers until the machine runs out of memory
+const MAX_CONCURRENT_IMPORTS = 2;
+let activeImports = 0;
+
+// nothing we extract comes from these, so don't download them. less load on
+// Trade Me's servers and a much lighter browser on ours
+const BLOCKED_RESOURCE_TYPES = new Set(['image', 'media', 'font']);
+
+const IMPORTABLE_FIELDS = ['title', 'description', 'price', 'category', 'sellerFeedback'];
 
 // pulled out of the browser context below since it runs inside page.evaluate,
 // which only has access to the page's own DOM, not anything from this module
@@ -105,7 +117,12 @@ function extractListingFromPage() {
 // Property, Jobs) use different markup and may not extract as cleanly
 async function importListing(rawUrl) {
   const validation = validateListingUrl(rawUrl);
-  if (validation.error) return { error: validation.error };
+  if (validation.error) return validation;
+
+  if (activeImports >= MAX_CONCURRENT_IMPORTS) {
+    return { error: 'the importer is busy right now, try again in a moment', code: 'busy' };
+  }
+  activeImports += 1;
 
   // browser launch used to sit outside this try block, which meant a launch
   // failure (a broken chromium install, no resources available) skipped our
@@ -114,6 +131,9 @@ async function importListing(rawUrl) {
   try {
     browser = await chromium.launch();
     const page = await browser.newPage();
+    await page.route('**/*', (route) =>
+      BLOCKED_RESOURCE_TYPES.has(route.request().resourceType()) ? route.abort() : route.continue(),
+    );
     await page.goto(validation.url, { waitUntil: 'domcontentloaded', timeout: NAVIGATION_TIMEOUT_MS });
 
     // our validation only checked the URL we were given, trade me itself could
@@ -121,7 +141,7 @@ async function importListing(rawUrl) {
     // to read a page that ended up somewhere our allowlist wouldn't have accepted
     const landedOn = new URL(page.url());
     if (!ALLOWED_HOSTS.has(landedOn.hostname) || !LISTING_PATH_PATTERN.test(landedOn.pathname)) {
-      return { error: 'that link redirected somewhere this app will not follow' };
+      return { error: 'that link redirected somewhere this app will not follow', code: 'redirected' };
     }
 
     // the description panel exists in the DOM before Angular has actually filled
@@ -132,13 +152,28 @@ async function importListing(rawUrl) {
       { timeout: NAVIGATION_TIMEOUT_MS },
     );
 
-    return await page.evaluate(extractListingFromPage);
+    const listing = await page.evaluate(extractListingFromPage);
+    return { ...listing, ...describeCoverage(listing) };
   } catch (err) {
     console.error('Trade Me import failed:', err.message);
-    return { error: 'could not read that listing, it may have changed format or no longer exist' };
+    return {
+      error: 'could not read that listing, it may have changed format or no longer exist',
+      code: 'fetch-failed',
+    };
   } finally {
-    if (browser) await browser.close();
+    activeImports -= 1;
+    // a close failure shouldn't mask the real result, and the finally block
+    // must never throw past the decrement above
+    if (browser) await browser.close().catch((err) => console.error('Browser close failed:', err.message));
   }
 }
 
-module.exports = { importListing, validateListingUrl };
+// tells the UI which fields actually came back, so it never implies the import
+// captured everything when it didn't
+function describeCoverage(listing) {
+  const importedFields = IMPORTABLE_FIELDS.filter((field) => listing[field] !== undefined);
+  const missingFields = IMPORTABLE_FIELDS.filter((field) => listing[field] === undefined);
+  return { importedFields, missingFields };
+}
+
+module.exports = { importListing, validateListingUrl, describeCoverage };
