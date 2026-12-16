@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>How it works · Listing Checker</title>
+  <meta name="description" content="How Listing Checker assesses a Trade Me listing: local pattern checks, an optional AI second opinion, what the risk levels mean and what the checker can’t tell you." />
+  <meta name="theme-color" content="#f6f4ef" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/site.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="wordmark" href="/" aria-label="Listing Checker, home">
+        <svg class="wordmark__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect width="28" height="28" rx="7" fill="#1b1a17"/><circle cx="12.5" cy="12.5" r="5.5" fill="none" stroke="#fff" stroke-width="2"/><path d="m16.6 16.6 4.4 4.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="m10.1 12.7 1.7 1.7 3.1-3.3" fill="none" stroke="#f3c969" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Listing Checker</span>
+        <span class="wordmark__sub">for Trade Me buyers</span>
+      </a>
+      <nav aria-label="Main">
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="nav-toggle__label">Menu</span>
+        </button>
+        <ul id="site-nav" class="site-nav">
+          <li><a href="/advice">Buying advice</a></li>
+          <li><a href="/red-flags">Red flags</a></li>
+          <li><a href="/how-it-works" aria-current="page">How it works</a></li>
+          <li><a href="/about">About</a></li>
+          <li class="site-nav__cta"><a href="/#checker">Check a listing</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <header class="page-head">
+      <div class="container">
+        <p class="eyebrow">How it works</p>
+        <h1 class="display">Pattern checks, evidence, and honest limits.</h1>
+        <p class="lead">Listing Checker reads the words in a listing and points out patterns linked to misleading listings. Here’s exactly how, and where it stops.</p>
+        <p class="page-head__meta">Reviewed December 2026</p>
+      </div>
+    </header>
+    <div class="container">
+    <div class="article">
+      <nav class="toc" aria-labelledby="toc-heading">
+        <h2 id="toc-heading">On this page</h2>
+        <ol>
+          <li><a href="#overview">The check, step by step</a></li>
+          <li><a href="#levels">What the risk levels mean</a></li>
+          <li><a href="#second-opinion">The AI second opinion</a></li>
+          <li><a href="#importing">Importing from a link</a></li>
+          <li><a href="#limits">What it can’t tell you</a></li>
+          <li><a href="#privacy">What happens to your details</a></li>
+        </ol>
+      </nav>
+      <div class="prose">
+
+        <section aria-labelledby="overview">
+          <h2 id="overview">The check, step by step</h2>
+          <ol class="pipeline">
+            <li><span class="pipeline__num">1</span><div><h3>You provide the listing</h3><p>Paste a Trade Me link to import the details, or enter the title, description, price and optional seller information yourself. You can review and edit everything before checking.</p></div></li>
+            <li><span class="pipeline__num">2</span><div><h3>The details are tidied and validated</h3><p>The server checks the values make sense, for example that a percentage is between 0 and 100. An empty listing isn’t checked, because “no warning signs” would be meaningless.</p></div></li>
+            <li><span class="pipeline__num">3</span><div><h3>Pattern checks run locally</h3><p>Four rules look for disclaimer wording, vague sourcing, templated descriptions and a seller history that looks thin for the price. Each rule records the exact words or values that triggered it.</p></div></li>
+            <li><span class="pipeline__num pipeline__num--ai">4</span><div><h3>An optional AI second opinion</h3><p>If no rule found a high-severity warning sign, and the server has an AI key set up, a language model reads the same text with a narrow, factual prompt.</p></div></li>
+            <li><span class="pipeline__num">5</span><div><h3>You get the findings and next steps</h3><p>The report separates what was observed in the listing from what it might mean, and suggests what to check or ask before you buy.</p></div></li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="levels">
+          <h2 id="levels">What the risk levels mean</h2>
+          <p>The overall level is the highest severity of anything found. There is no hidden score or percentage, because a number would suggest more precision than wording-based checks can offer.</p>
+          <table class="level-table">
+            <caption class="visually-hidden">Risk levels and what they mean</caption>
+            <thead><tr><th scope="col">Level</th><th scope="col">When it’s given</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="level-pill level-pill--high">High</span></th><td>At least one high-severity finding, such as disclaimer wording in the title or leftover template placeholders, or a high concern from the AI second opinion.</td></tr>
+              <tr><th scope="row"><span class="level-pill level-pill--medium">Medium</span></th><td>One or more medium-severity findings, such as disclaimer wording only in the description, or a medium concern from the AI second opinion.</td></tr>
+              <tr><th scope="row"><span class="level-pill level-pill--low">Low</span></th><td>None of the checks found a warning sign in the details provided. This is not a verification that the listing is safe.</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section aria-labelledby="second-opinion">
+          <h2 id="second-opinion">The AI second opinion</h2>
+          <p>The pattern checks are the main analysis. The second opinion is supplementary: a language model is asked to point out anything concerning in the listing text, tied to specific words, without guessing beyond what’s written.</p>
+          <p>It only runs when the pattern checks haven’t already found something high-severity, and only when the server has an API key configured. The report always says whether it ran, wasn’t needed, isn’t set up, or failed. A second opinion that didn’t run never counts as a pass.</p>
+          <p>Language models can misread text or be overconfident. Treat its notes as prompts for your own checking, not as findings of fact.</p>
+        </section>
+
+        <section aria-labelledby="importing">
+          <h2 id="importing">Importing from a link</h2>
+          <p>Trade Me listing pages are built in the browser, so importing works by opening the page in a headless browser on the server and reading the details once it has loaded. It only accepts https links to Trade Me marketplace listings, refuses to follow redirects elsewhere, and is tightly rate limited.</p>
+          <p>Trade Me’s robots.txt asks automated tools not to fetch listing pages, and this importer does. That’s why it’s labelled experimental and offered for occasional personal use. Whoever runs the server can turn it off by setting <code>LISTING_IMPORT=off</code>, and the page then shows manual entry only.</p>
+          <p>The importer is built for standard marketplace listings. Other listing types may not import cleanly. It never imports photos, and the page always shows which details it couldn’t find. The longer-term option is Trade Me’s official API, which needs a registered application.</p>
+        </section>
+
+        <section aria-labelledby="limits">
+          <h2 id="limits">What it can’t tell you</h2>
+          <div class="compare">
+            <div>
+              <h3>What the checker does</h3>
+              <ul>
+                <li>Spots specific wording patterns in the text you provide</li>
+                <li>Shows exactly which words triggered each warning</li>
+                <li>Compares seller history with the price</li>
+                <li>Suggests questions and checks based on what it found</li>
+              </ul>
+            </div>
+            <div>
+              <h3>What it can’t do</h3>
+              <ul>
+                <li>See, compare or check photos</li>
+                <li>Physically inspect or authenticate an item</li>
+                <li>Confirm a seller is who they say they are</li>
+                <li>See details you didn’t provide or the importer missed</li>
+                <li>Tell you a listing is safe: no warnings is not a guarantee</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="privacy">
+          <h2 id="privacy">What happens to your details</h2>
+          <p>The details you enter are sent to this app’s server to run the check, and aren’t saved there. The server logs the address of each request and how long it took, not the listing content.</p>
+          <p>If the AI second opinion runs, the listing text and seller details are sent to the AI provider configured on the server. Nothing you enter is sent anywhere else.</p>
+          <p>The checklist ticks on a report and the copied summary stay in your browser. Nothing is saved between visits, and there are no accounts.</p>
+        </section>
+
+      </div>
+    </div>
+    <section class="cta-band" aria-labelledby="cta-heading">
+      <div>
+        <h2 id="cta-heading">Looking at a listing right now?</h2>
+        <p>Paste it into the checker and see the evidence behind any warning signs.</p>
+      </div>
+      <a class="button button--primary" href="/#checker">Check a listing <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>
+    </section>
+    <aside class="related" aria-labelledby="related-heading">
+      <h2 id="related-heading">Keep reading</h2>
+      <div class="guides">
+        <a class="guide-link" href="/red-flags">
+          <span class="eyebrow">Reference</span>
+          <h3>Common red flags</h3>
+          <p>Warning signs in wording, photos, pricing and seller history, and when they’re innocent.</p>
+          <span class="text-link">Read more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+        </a>
+        <a class="guide-link" href="/advice">
+          <span class="eyebrow">Guide</span>
+          <h3>Buying advice</h3>
+          <p>What to check before you bid, how to read feedback and what to ask a seller.</p>
+          <span class="text-link">Read more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+        </a>
+        <a class="guide-link" href="/about">
+          <span class="eyebrow">Project</span>
+          <h3>About</h3>
+          <p>Why this tool exists and the principles behind it.</p>
+          <span class="text-link">Read more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></span>
+        </a>
+      </div>
+    </aside>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+        <div class="site-footer__about">
+          <a class="wordmark" href="/"><svg class="wordmark__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect width="28" height="28" rx="7" fill="#1b1a17"/><circle cx="12.5" cy="12.5" r="5.5" fill="none" stroke="#fff" stroke-width="2"/><path d="m16.6 16.6 4.4 4.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="m10.1 12.7 1.7 1.7 3.1-3.3" fill="none" stroke="#f3c969" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Listing Checker</span></a>
+          <p>Plain-English warning signs for Trade Me listings, with the evidence behind each one.</p>
+        </div>
+        <div>
+          <h2>Guides</h2>
+          <ul>
+            <li><a href="/advice">Buying advice</a></li>
+            <li><a href="/red-flags">Common red flags</a></li>
+            <li><a href="/how-it-works">How it works</a></li>
+            <li><a href="/about">About</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Project</h2>
+          <ul>
+            <li><a href="/#checker">Check a listing</a></li>
+            <li><a href="https://github.com/Arl-Heb/trademe-listing-checker" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>View project on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="site-footer__legal">
+        Listing Checker gives automated indicators based on the information provided. It is not a guarantee of product
+        authenticity, seller legitimacy or transaction safety. An independent project, not affiliated with or endorsed by
+        Trade Me.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
