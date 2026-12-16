@@ -9,9 +9,11 @@
 
 A small tool for NZ buyers to sanity-check a Trade Me listing before they bid or buy. Paste in the title, description, price, category, and (optionally) the seller's feedback stats, and it flags patterns commonly associated with counterfeit goods or scam listings.
 
-It works in two stages. A free, local pattern-matching pass runs first and catches the obvious stuff: language that hedges around brand names ("compatible with", "inspired by", "generic"), vague sourcing ("overseas warehouse", "direct import" with no mention of condition or local stock), thin or templated descriptions, and seller feedback that doesn't match the price of the item (new account, low review count, high-value listing). If the pattern rules come back inconclusive, the listing text is sent to an AI model with a narrow, factual prompt asking it to point out anything specific and grounded in the text, with no speculation beyond what's actually written.
+It works in two stages. A free, local pattern-matching pass runs first and catches the obvious stuff: language that hedges around brand names ("compatible with", "inspired by", "generic"), vague sourcing ("overseas warehouse", "direct import" with no mention of condition or local stock), thin or templated descriptions, and seller feedback that doesn't match the price of the item (new account, low review count, high-value listing). If none of the pattern rules found anything high severity, the listing text is sent to an AI model with a narrow, factual prompt asking it to point out anything specific and grounded in the text, with no speculation beyond what's actually written.
 
-The result is a risk level (low / medium / high), which rules triggered and why, and the second opinion's notes when it was called in.
+The result is a report: a risk level (low / medium / high), each finding with the exact listing text that triggered it kept separate from what it might mean, whether the AI second opinion ran (and why not, if it didn't), and a checklist and seller questions based on what was found. A low result is always presented as "nothing found in what you entered", never as a verification.
+
+Alongside the checker there are short guides: buying advice, common red flags, how the checker works, and about.
 
 ## Why
 
@@ -23,7 +25,9 @@ Trade Me doesn't do this kind of check itself, and most of these tells are patte
 
 ## Stack
 
-Node.js and Express on the backend, a plain HTML/CSS/JS frontend, no framework. The AI API key lives in `.env` and is never touched by the frontend.
+Node.js and Express on the backend, plain HTML, CSS and vanilla JS (ES modules, no build step) on the frontend, no framework. The AI API key lives in `.env` and is never touched by the frontend.
+
+The server sends a strict Content Security Policy (no inline scripts or styles), and the frontend never uses `innerHTML` for anything that can contain listing or model text, since imported listings are written by someone else.
 
 ## Not intended for public deployment
 
@@ -43,18 +47,26 @@ Then open `http://localhost:3000`.
 
 `npm install` also downloads a Chromium build for Playwright (used by the link import below), which is a few hundred MB and can take a minute the first time.
 
-Run the test suite with `npm test`. It only covers `rules/patterns.js` for now, those are plain functions with no network calls, so they're the cheapest thing in the app to test and the part most likely to regress as more rules get added.
+Run the tests with `npm test`. That covers the pattern rules, request validation, the second opinion's failure handling, URL validation and the HTTP routes (security headers, pages, 404s), all offline.
+
+`npm run test:e2e` runs browser tests with Playwright against the real app: every result state, XSS payloads in findings and AI notes, form validation, import states, navigation, the mobile menu and horizontal overflow at phone and tablet widths. `/api/check` is stubbed per test so no AI key is needed. Set `PLAYWRIGHT_CHROMIUM_PATH` to use a Chromium other than the one `npm install` downloads.
 
 ## Project layout
 
 ```
-server.js                      Express app: routing, rate limiting, request logging
-rules/patterns.js              the pattern-matching rules, plus how to add a new one
+server.js                      Express app: routing, security headers, rate limiting, request logging
+rules/patterns.js              the pattern-matching rules (with evidence), plus how to add a new one
+services/validateListing.js    validates and normalises a listing before any rule sees it
 services/checkListing.js       runs the rules, decides whether to ask for a second opinion, combines a risk level
 services/secondOpinion.js      the AI model call itself, isolated so the model/prompt/schema live in one place
 services/tradeMeImport.js      fetches and reads a pasted listing link, see the note below
-public/                        frontend (index.html, style.css, script.js)
-test/patterns.test.js          unit tests for the pattern rules
+public/*.html                  checker, buying advice, red flags, how it works, about, 404
+public/css/style.css           the whole design system
+public/js/checker.js           import, form, validation and submit
+public/js/report.js            builds the assessment report (text nodes only, never innerHTML)
+public/js/content.js           plain-English wording for each rule, risk level and AI state
+test/                          unit and HTTP tests (npm test), browser tests in test/e2e (npm run test:e2e)
+docs/overhaul.md               audit, design rationale and roadmap for the redesign
 ```
 
 `services/checkListing.js` is deliberately the only place that knows how a risk level gets decided. The route handler in `server.js` just validates the request and calls it, so the same logic could be reused from a CLI or a test without dragging Express along with it.
@@ -65,15 +77,17 @@ You can paste a Trade Me listing URL instead of typing everything in by hand, it
 
 Worth being upfront about how this works: Trade Me's listing pages are a fully client rendered Angular app, there's nothing usable in the raw HTML, so this launches a real headless browser server-side, loads the page, and reads the DOM once it's rendered. That also means it's genuinely against Trade Me's `robots.txt`, which explicitly disallows automated fetching of listing pages. I looked into this, weighed a couple of alternatives that wouldn't touch their servers at all (pasting the listing text yourself, a bookmarklet that reads the page in your own browser), and decided to build this version anyway, knowingly, not by accident. If you're forking this for something more than personal, occasional use, that tradeoff is worth reconsidering.
 
-Practically, it only ever fetches `trademe.co.nz` listing URLs (`https://` only, `/a/marketplace/.../listing/<id>` paths only, nothing else, nowhere else), it's rate limited far tighter than the regular check endpoint since spinning up a browser per request is expensive, and it was built and tested against marketplace auction listings specifically. Buy Now listings, and other categories like Motors, Property, or Jobs, use different page markup and may not extract as cleanly.
+Because of that, the UI labels the importer as experimental and links to its limits, and it can be switched off entirely with `LISTING_IMPORT=off` in `.env`, in which case the page only offers manual entry. The compliant long-term option is Trade Me's official API, which needs a registered application.
+
+Practically, it only ever fetches `trademe.co.nz` listing URLs (`https://` only, `/a/marketplace/.../listing/<id>` paths only, nothing else, nowhere else), it's rate limited far tighter than the regular check endpoint since spinning up a browser per request is expensive, it runs at most two browsers at once, it skips downloading images, fonts and media, and it was built and tested against marketplace auction listings specifically. Buy Now listings, and other categories like Motors, Property, or Jobs, use different page markup and may not extract as cleanly.
 
 ## Design
 
-Dark ocean blue background, warm coral as the one accent colour, kept deliberately separate from the red/amber/green used for risk levels so a button never reads as a verdict. Space Grotesk for headings and labels, Work Sans for body text, both loaded from Google Fonts.
+Warm paper background, near-black ink and one restrained brand colour (a deep harbour blue) used only for interactive elements. Red, amber and green are reserved for risk levels, so a button never reads as a verdict. Newsreader for display headings, IBM Plex Sans for everything else, both from Google Fonts. The reasoning, palette and component rules are in `docs/overhaul.md`.
 
 ## Status
 
-End to end and working: form on the frontend, pattern rules and the AI fallback on the backend, a results screen styled as an actual report rather than an alert box. Next up is more pattern rules and general polish.
+End to end and working: import or manual entry, pattern rules and the AI fallback, an assessment report with evidence and next steps, and supporting guide pages. Planned next steps are in `docs/overhaul.md`.
 
 
 
