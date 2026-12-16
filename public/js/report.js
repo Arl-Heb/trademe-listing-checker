@@ -19,8 +19,6 @@ import { icon } from './icons.js';
 
 const RISK_LEVELS = new Set(['high', 'medium', 'low']);
 const SEVERITY_LABEL = { high: 'High', medium: 'Medium' };
-const RISK_ICON = { high: 'alert', medium: 'alert', low: 'check' };
-const RISK_STEPS = { low: 1, medium: 2, high: 3 };
 
 // tiny element helper. children can be strings (become text nodes), nodes, or
 // falsy (skipped). attributes are set with setAttribute, never as HTML
@@ -302,42 +300,44 @@ export function renderReport(result, listing, { onCopy, onAgain }) {
   const missing = Array.isArray(result.missingFields) ? result.missingFields : [];
   const provided = 5 - missing.filter((field) => FIELD_LABELS[field]).length;
 
-  const meter = el(
-    'span',
-    { class: 'risk-meter', 'aria-hidden': 'true' },
-    [1, 2, 3].map((step) => el('i', { class: step <= RISK_STEPS[level] ? 'on' : '' })),
+  const scale = el(
+    'ol',
+    { class: 'risk-scale', 'aria-hidden': 'true' },
+    ['low', 'medium', 'high'].map((step) =>
+      el('li', { class: step === level ? 'is-current' : '' }, RISK_COPY[step].label.replace(' risk', '')),
+    ),
   );
 
+  const title = asString(listing?.title);
+  const price = typeof listing?.price === 'number' ? `$${listing.price.toLocaleString('en-NZ', { minimumFractionDigits: 2 })}` : '';
+  const checksText =
+    triggered.length === 0 ? `0 of ${TOTAL_RULES} checks flagged` : `${triggered.length} of ${TOTAL_RULES} checks flagged`;
+
   const verdict = el('section', { class: `verdict verdict--${level}`, 'aria-labelledby': 'verdict-title' }, [
-    el('div', { class: 'verdict__band' }, [
-      el('div', { class: 'verdict__top' }, [
-        el('span', { class: 'risk-badge' }, [icon(RISK_ICON[level]), copy.label]),
-        meter,
-      ]),
+    el('div', { class: 'verdict__rating' }, [
+      el('span', { class: 'risk-badge' }, copy.label),
+      scale,
+    ]),
+    el('div', { class: 'verdict__main' }, [
+      title && el('p', { class: 'verdict__listing' }, [el('span', { class: 'verdict__listing-title' }, title), price && el('span', { class: 'num' }, price)]),
       el('h2', { class: 'verdict__title', id: 'verdict-title', tabindex: '-1' }, copy.title),
       el('p', { class: 'verdict__summary' }, copy.summary),
-    ]),
-    el('dl', { class: 'verdict__facts' }, [
-      el('div', {}, [
-        el('dt', {}, 'Pattern checks'),
-        el('dd', {}, triggered.length === 0 ? `None of ${TOTAL_RULES} raised a warning` : `${triggered.length} of ${TOTAL_RULES} raised a warning`),
+      el('p', { class: 'verdict__meta' }, [
+        el('span', {}, checksText),
+        el('span', {}, `Second opinion: ${OPINION_STATUS_COPY[status].state.toLowerCase()}`),
+        el('span', {}, `${provided} of 5 details provided`),
       ]),
-      el('div', {}, [el('dt', {}, 'AI second opinion'), el('dd', {}, OPINION_STATUS_COPY[status].state)]),
-      el('div', {}, [el('dt', {}, 'Details provided'), el('dd', {}, `${provided} of 5`)]),
     ]),
-    el('p', { class: 'verdict__caveat' }, [
-      icon('shield'),
-      el(
-        'span',
-        {},
-        'An automated reading of the listing text, not a verification. It can’t inspect the item, see the photos or confirm who the seller is.',
-      ),
-    ]),
+    el(
+      'p',
+      { class: 'verdict__caveat' },
+      'This reads the listing text only. It isn’t a verification and can’t see photos, inspect the item or confirm who the seller is.',
+    ),
   ]);
 
   const findingsSection = el('section', { class: 'report__section', 'aria-labelledby': 'findings-heading' }, [
     el('div', { class: 'report__section-head' }, [
-      el('h3', { id: 'findings-heading' }, 'What the pattern checks found'),
+      el('h3', { id: 'findings-heading' }, 'What we found'),
       el('span', { class: 'small muted nowrap' }, `${triggered.length} finding${triggered.length === 1 ? '' : 's'}`),
     ]),
     renderCoverage(missing),
