@@ -16,6 +16,7 @@ const importDisabled = document.getElementById('import-disabled');
 const importUrl = document.getElementById('import-url');
 const importButton = document.getElementById('import-button');
 const importStatus = document.getElementById('import-status');
+const importResult = document.getElementById('import-result');
 
 const descriptionCount = document.getElementById('description-count');
 
@@ -226,11 +227,20 @@ importButton?.addEventListener('click', async () => {
       return;
     }
 
-    setImportStatus(missing.length ? 'partial' : 'success', [
-      el('strong', {}, `Imported ${imported.length} of ${imported.length + missing.length} details.`),
-      missingText.length ? ` Couldn’t find: ${missingText.join(', ')}.` : '',
-      ' Review the fields marked “Imported” below and correct anything that looks off. Photos are never imported, so compare them yourself.',
-    ]);
+    // the hero keeps a short confirmation, the detail goes beside the fields
+    // the person now needs to review, and the page moves there
+    setImportStatus('success', [el('strong', {}, 'Imported.'), ' Review the details below before checking.']);
+    importResult.replaceChildren(
+      icon(missing.length ? 'info' : 'check'),
+      el('p', {}, [
+        el('strong', {}, `Imported ${imported.length} of ${imported.length + missing.length} details.`),
+        missingText.length ? ` Couldn’t find: ${missingText.join(', ')}.` : '',
+        ' Check the fields marked “Imported” and correct anything that looks off. Photos are never imported, so compare them yourself.',
+      ]),
+    );
+    importResult.hidden = false;
+    document.getElementById('checker').scrollIntoView();
+    importResult.focus({ preventScroll: true });
   } catch {
     setImportStatus('error', [
       el('strong', {}, 'Couldn’t reach the checker.'),
@@ -358,6 +368,7 @@ function resetForm() {
   FIELD_NAMES.forEach((name) => setSourceTag(name, null));
   clearAllErrors();
   if (importStatus) importStatus.hidden = true;
+  if (importResult) importResult.hidden = true;
   if (importUrl) importUrl.value = '';
   updateDescriptionCount();
 }
@@ -393,6 +404,7 @@ fetch('/api/status')
     aiAvailability.hidden = false;
     if (status.importEnabled === false && importSection) {
       importSection.querySelector('.import-controls').hidden = true;
+      document.getElementById('import-disclosure').hidden = true;
       importDisabled.hidden = false;
     }
   })

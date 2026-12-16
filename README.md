@@ -83,7 +83,7 @@ Practically, it only ever fetches `trademe.co.nz` listing URLs (`https://` only,
 
 ## Design
 
-Warm paper background, near-black ink and one restrained brand colour (a deep harbour blue) used only for interactive elements. Red, amber and green are reserved for risk levels, so a button never reads as a verdict. Newsreader for display headings, IBM Plex Sans for everything else, both from Google Fonts. The reasoning, palette and component rules are in `docs/overhaul.md`.
+A marketplace look that should feel familiar to Trade Me buyers without copying Trade Me: a light-grey page, white listing-style cards, a deep blue hero with a big link bar, a confident blue for anything clickable, and yellow only as a highlighter. Red, amber and green are reserved for risk levels, so a button never reads as a verdict. Figtree throughout, loaded from Google Fonts. The reasoning, palette and component rules are in `docs/overhaul.md`.
 
 ## Status
 

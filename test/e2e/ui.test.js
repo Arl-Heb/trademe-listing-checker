@@ -205,10 +205,11 @@ test('the importer marks imported fields and reports what it could not find', as
   );
   await page.fill('#import-url', 'https://www.trademe.co.nz/a/marketplace/x/listing/1');
   await page.click('#import-button');
-  await page.waitForFunction(() => /Imported 2 of 5/.test(document.getElementById('import-status').textContent));
+  await page.waitForFunction(() => /Imported 2 of 5/.test(document.getElementById('import-result').textContent));
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'import-result');
   assert.equal(await page.inputValue('#title'), 'Imported title');
   assert.equal(await page.locator('[data-source-tag="title"]').textContent(), 'Imported');
-  assert.match(await page.locator('#import-status').textContent(), /Couldn’t find: description, category, seller information/);
+  assert.match(await page.locator('#import-result').textContent(), /Couldn’t find: description, category, seller information/);
   await page.fill('#title', 'Corrected');
   assert.equal(await page.locator('[data-source-tag="title"]').textContent(), 'Edited');
   await context.close();

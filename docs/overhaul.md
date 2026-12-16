@@ -83,48 +83,52 @@ headless importer before this runs anywhere but locally.
 
 ### New identity
 
-Editorial and calm, closer to a consumer-protection publication than a
-security tool.
+A marketplace look that feels familiar to Trade Me buyers without copying
+Trade Me's logo or trade dress: a cool light-grey page, white listing-style
+cards, a confident blue for anything clickable, a deep blue hero with a big
+link bar (like a marketplace search bar), and a warm yellow used only as a
+highlighter. Every page keeps the "not affiliated with Trade Me" line.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| Paper | `#f6f4ef` | page background |
-| Surface | `#ffffff` | panels, cards |
-| Sunken | `#efece5` | import step, secondary blocks |
-| Ink / Ink 2 / Ink 3 | `#1b1a17` / `#47443d` / `#66625a` | text (all ≥ 5:1 on paper) |
-| Harbour blue | `#23407a` | links, primary buttons, focus ring only |
-| High | `#a3241b` on `#fbedeb` | high risk only |
-| Medium | `#8a4a00` on `#fcf3e2` | medium risk only |
-| Low | `#1c6a3e` on `#e9f4ed` | low risk only |
-| Highlight | `#fbe7a8` | evidence highlighting, deliberately not a risk colour |
-| Control line | `#8f897d` | input borders (3.5:1, meets WCAG 1.4.11) |
+| Page | `#f3f5f7` | page background |
+| Surface | `#ffffff` | header, footer, panels, cards |
+| Sunken | `#eef1f4` | secondary blocks |
+| Ink / Ink 2 / Ink 3 | `#15191e` / `#3d4651` / `#5b6571` | text (all ≥ 5:1 on the page colour) |
+| Marketplace blue | `#0067b1` | links, primary buttons, focus ring (5.9:1 on white) |
+| Hero blue | `#0a4a82` | hero band and call-to-action band |
+| Yellow | `#ffb238` / `#ffe3a3` | wordmark, hero rule, evidence highlighting only |
+| High | `#b3261e` on `#fdeeed` | high risk only |
+| Medium | `#8a4a00` on `#fff4e0` | medium risk only |
+| Low | `#1b6e3f` on `#e8f5ed` | low risk only |
+| Control line | `#8a94a1` | input borders (3.1:1, meets WCAG 1.4.11) |
 
-**Type.** Two families. Newsreader (a variable editorial serif) for display
-and page headings gives the guides a publication feel. IBM Plex Sans for UI
-and body is highly legible, neutral without being generic, and has tabular
-figures for prices and counts.
+**Type.** One family, Figtree: a friendly geometric sans in the same spirit
+as marketplace UIs, extra-bold for headings, with tabular figures for prices
+and counts.
 
 **Spacing and layout.** 4px base scale (4 to 128). 1160px container. Home
-uses a two-column hero, a two-column checker (form plus a sticky "what it
-looks for / can't do" aside), and a two-column report (findings plus a sticky
-next-steps column). Guides use a sticky table of contents beside a 720px
-reading column. Everything collapses to one column below 1024px with the
-aside content moved below, not hidden.
+opens with the hero link bar, then the details form beside a sticky
+"what it looks for / can't do" aside, then the report in two columns
+(findings plus a sticky next-steps column). Guides use a sticky table of
+contents beside a 720px reading column. Everything collapses to one column
+below 1024px with the aside content moved below, not hidden.
 
-**Components.** Buttons are 48px high (40px small), primary is solid harbour
-blue, secondary is outlined, quiet is text-only. Inputs are 48px with a $
-affix for price and a live character count on the description. Tags mark
+**Components.** Buttons are 48px high (56px in the link bar), 8px radius,
+primary solid blue, secondary outlined, quiet text-only. Inputs are 48px with
+a $ affix for price and a live character count on the description. Tags mark
 "Optional", "Experimental", "Imported" and "Edited". Cards are used for
-interactive or grouped content only, not for every section.
+interactive or grouped content only.
 
 ### Main flow
 
-One panel with three numbered steps: (1) start from a link, optional and
-visually recessed, (2) listing details, (3) seller information, optional with
-an explanation that leaving it blank doesn't count against the listing.
-Imported values are tagged "Imported" and switch to "Edited" when changed.
-The import reports "Imported 3 of 5 details. Couldn't find: …" and always
-notes that photos aren't imported.
+The hero's link bar is the obvious first action, with "Or enter the details
+yourself" right under it. A successful import scrolls to the details panel and
+reports "Imported 3 of 5 details. Couldn't find: …" there, always noting that
+photos aren't imported. The panel has two numbered steps: about the item, and
+seller information (optional, with an explanation that leaving it blank
+doesn't count against the listing). Imported values are tagged "Imported" and
+switch to "Edited" when changed.
 
 ### Results
 
