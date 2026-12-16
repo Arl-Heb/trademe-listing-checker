@@ -288,3 +288,33 @@ test('form inputs all have accessible names', async () => {
   assert.deepEqual(unnamed, []);
   await context.close();
 });
+
+test('malformed findings are skipped instead of breaking the report', async () => {
+  const { page, context, problems } = await openChecker();
+  await stubCheck(page, {
+    riskLevel: 'medium',
+    triggered: [null, 5, 'text', { id: 'hedge-language', severity: 'medium', message: 'ok', evidence: 'not a list' }],
+    secondOpinion: { concernLevel: 'weird', notes: 42 },
+    secondOpinionStatus: 'used',
+    missingFields: 'price',
+  });
+  await submit(page);
+  await page.waitForSelector('#verdict-title');
+  assert.equal(await page.locator('.finding').count(), 1);
+  assert.deepEqual(problems, []);
+  await context.close();
+});
+
+test('a very long unbroken string wraps instead of widening the page', async () => {
+  const { page, context } = await openChecker({ width: 390, height: 800 });
+  await stubCheck(page, {
+    riskLevel: 'high',
+    triggered: [{ id: 'templated-description', severity: 'high', message: 'x'.repeat(3000), evidence: [{ field: 'description', match: 'y'.repeat(500) }] }],
+    secondOpinionStatus: 'skipped',
+    missingFields: [],
+  });
+  await submit(page);
+  await page.waitForSelector('#verdict-title');
+  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0);
+  await context.close();
+});

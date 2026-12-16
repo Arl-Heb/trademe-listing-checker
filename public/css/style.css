@@ -2713,3 +2713,8 @@ input[type='date'].input {
     content: none;
   }
 }
+
+/* long unbroken strings from a listing must wrap rather than widen the page */
+.report {
+  overflow-wrap: anywhere;
+}

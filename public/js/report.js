@@ -41,6 +41,12 @@ function sentenceCase(text) {
   return value ? value[0].toUpperCase() + value.slice(1) + (/[.!?]$/.test(value) ? '' : '.') : '';
 }
 
+// anything in triggered that isn't an object is dropped rather than allowed to
+// break the whole report
+function findingsOf(result) {
+  return Array.isArray(result.triggered) ? result.triggered.filter((item) => item && typeof item === 'object') : [];
+}
+
 function asString(value) {
   return typeof value === 'string' ? value : '';
 }
@@ -168,7 +174,7 @@ function renderCoverage(missingFields) {
 }
 
 export function buildChecklist(result) {
-  const triggered = Array.isArray(result.triggered) ? result.triggered : [];
+  const triggered = findingsOf(result);
   // nothing flagged: general good practice only, which already covers price,
   // photos and seller history, so no evidence-specific items are mixed in
   if (triggered.length === 0) return [...GENERAL_CHECKS];
@@ -200,14 +206,14 @@ export function buildChecklist(result) {
 }
 
 export function buildQuestions(result) {
-  const triggered = Array.isArray(result.triggered) ? result.triggered : [];
+  const triggered = findingsOf(result);
   const questions = triggered.flatMap((finding) => findingContent(finding.id).questions);
   return [...new Set(questions)];
 }
 
 export function buildSummaryText(result, listing = {}) {
   const level = RISK_LEVELS.has(result.riskLevel) ? result.riskLevel : 'low';
-  const triggered = Array.isArray(result.triggered) ? result.triggered : [];
+  const triggered = findingsOf(result);
   const lines = ['Listing Checker: automated assessment (not a verification)'];
 
   if (asString(listing.title)) lines.push(`Listing: ${listing.title}`);
@@ -236,7 +242,7 @@ export function buildSummaryText(result, listing = {}) {
 function renderSide(result, listing, { onCopy }) {
   const checklist = buildChecklist(result);
   const questions = buildQuestions(result);
-  const triggered = Array.isArray(result.triggered) ? result.triggered : [];
+  const triggered = findingsOf(result);
 
   const checklistCard = el('section', { class: 'side-card', 'aria-labelledby': 'todo-heading' }, [
     el('h3', { id: 'todo-heading' }, triggered.length ? 'What to check before buying' : 'General checks before buying'),
@@ -295,7 +301,7 @@ function renderSide(result, listing, { onCopy }) {
 export function renderReport(result, listing, { onCopy, onAgain }) {
   const level = RISK_LEVELS.has(result.riskLevel) ? result.riskLevel : 'low';
   const copy = RISK_COPY[level];
-  const triggered = Array.isArray(result.triggered) ? result.triggered : [];
+  const triggered = findingsOf(result);
   const status = opinionStatus(result);
   const missing = Array.isArray(result.missingFields) ? result.missingFields : [];
   const provided = 5 - missing.filter((field) => FIELD_LABELS[field]).length;
@@ -366,6 +372,6 @@ export function renderReport(result, listing, { onCopy, onAgain }) {
 
 export function announcement(result) {
   const level = RISK_LEVELS.has(result.riskLevel) ? result.riskLevel : 'low';
-  const count = Array.isArray(result.triggered) ? result.triggered.length : 0;
+  const count = findingsOf(result).length;
   return `Assessment ready: ${RISK_COPY[level].label}. ${count} warning sign${count === 1 ? '' : 's'} found.`;
 }
