@@ -1,6 +1,28 @@
 /* light grey page, white cards, blue for actions, yellow only as a highlighter.
    red/amber/green are reserved for risk levels. 4px spacing scale. */
 
+/* Schibsted Grotesk (SIL OFL 1.1, see fonts/OFL.txt), served locally so no
+   request goes to a third-party font service */
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/schibsted-grotesk-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/schibsted-grotesk-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   /* surfaces */
   --paper: #f3f5f7;
@@ -24,6 +46,10 @@
   --hero: #0a4a82;
   --hero-ink-2: #cfe2f3;
   --accent: #ffb238;
+  /* gold: the header rule, hero call to action and wordmark. dark ink on it */
+  --gold: #ffb238;
+  --gold-hover: #f5a01e;
+  --gold-ink: #15191e;
 
   /* risk, foreground / background / border */
   --high: #b3261e;
@@ -39,8 +65,8 @@
   /* evidence highlight, the same yellow as the wordmark, not a risk colour */
   --highlight: #ffe3a3;
 
-  --font-display: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -339,7 +365,7 @@ a:hover {
   top: 0;
   z-index: 50;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 3px solid var(--gold);
   box-shadow: 0 1px 0 rgba(21, 25, 30, 0.02);
 }
 
@@ -419,15 +445,15 @@ a:hover {
 
 .site-nav .site-nav__cta a {
   margin-left: var(--space-2);
-  background: var(--brand);
-  color: #fff;
+  background: var(--gold);
+  color: var(--gold-ink);
   border-radius: var(--radius);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .site-nav .site-nav__cta a:hover {
-  background: var(--brand-hover);
-  color: #fff;
+  background: var(--gold-hover);
+  color: var(--gold-ink);
 }
 
 .site-nav .site-nav__cta a[aria-current='page'] {
@@ -491,7 +517,7 @@ a:hover {
 
   .site-nav .site-nav__cta a {
     margin: var(--space-2) 0 0;
-    color: #fff;
+    color: var(--gold-ink);
     justify-content: center;
   }
 }
@@ -2663,4 +2689,41 @@ input[type='date'].input {
 
 .loophole .lead {
   margin-top: var(--space-4);
+}
+
+/* gold call to action, used where the action sits on the blue hero */
+.button--gold {
+  background: var(--gold);
+  color: var(--gold-ink);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+}
+
+.button--gold:hover {
+  background: var(--gold-hover);
+  color: var(--gold-ink);
+}
+
+.hero .eyebrow .dot-sep {
+  color: var(--gold);
+  padding: 0 6px;
+}
+
+.cta-band .button--primary {
+  background: var(--gold);
+  color: var(--gold-ink);
+}
+
+.cta-band .button--primary:hover {
+  background: var(--gold-hover);
+  color: var(--gold-ink);
+}
+
+.guide-link .eyebrow,
+.process__grid li::before {
+  color: var(--brand);
+}
+
+.toc ol {
+  border-left-color: var(--gold);
 }

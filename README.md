@@ -60,7 +60,7 @@ services/validateListing.js    validates and normalises a listing before any rul
 services/checkListing.js       runs the rules, decides whether to ask for a second opinion, combines a risk level
 services/secondOpinion.js      the AI model call itself, isolated so the model/prompt/schema live in one place
 services/tradeMeImport.js      fetches and reads a pasted listing link, see the note below
-public/*.html                  checker, buying advice, red flags, how it works, about, 404
+public/*.html                  checker, buying advice, red flags, how it works, about, privacy, 404
 public/css/style.css           the whole design system
 public/js/checker.js           import, form, validation and submit
 public/js/report.js            builds the assessment report (text nodes only, never innerHTML)
@@ -83,7 +83,7 @@ Practically, it only ever fetches `trademe.co.nz` listing URLs (`https://` only,
 
 ## Design
 
-A marketplace look that should feel familiar to Trade Me buyers without copying Trade Me: a light-grey page, white listing-style cards, a deep blue hero with a big link bar, a confident blue for anything clickable, and yellow only as a highlighter. Red, amber and green are reserved for risk levels, so a button never reads as a verdict. Figtree throughout, loaded from Google Fonts. More in `docs/notes.md`.
+A marketplace look that should feel familiar to Trade Me buyers without copying Trade Me: a light-grey page, white listing-style cards, a deep blue hero with a big link bar, a confident blue for anything clickable, and yellow only as a highlighter. Red, amber and green are reserved for risk levels, so a button never reads as a verdict. Schibsted Grotesk throughout (SIL OFL), served from `public/fonts` so nothing loads from a third party. Trade Me itself uses a custom font (Story Sans) that isn't available to use. More in `docs/notes.md`.
 
 ## Status
 

@@ -39,13 +39,13 @@ app.disable('x-powered-by');
 
 // a strict content security policy is the second line of defence behind the
 // frontend never using innerHTML for listing text: even if something did slip
-// through, inline scripts and event handlers simply won't run. the only third
-// party origins are Google Fonts
+// through, inline scripts and event handlers simply won't run. fonts are served
+// locally, so nothing loads from a third party
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "object-src 'none'",

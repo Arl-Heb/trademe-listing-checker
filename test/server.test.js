@@ -96,7 +96,7 @@ test('responses carry security headers', async () => {
   assert.equal(response.headers.get('x-powered-by'), null);
 });
 
-const PAGES = ['/', '/advice', '/red-flags', '/how-it-works', '/about'];
+const PAGES = ['/', '/advice', '/red-flags', '/how-it-works', '/about', '/privacy'];
 
 test('every page is served and shares the same navigation and footer', async () => {
   for (const path of PAGES) {
@@ -110,7 +110,9 @@ test('every page is served and shares the same navigation and footer', async () 
       html.includes('href="https://github.com/Arl-Heb/trademe-listing-checker" target="_blank" rel="noopener noreferrer"'),
       `${path} has the GitHub link`,
     );
-    assert.ok(html.includes('not affiliated with or endorsed by'), `${path} has the disclaimer`);
+    assert.ok(html.includes('Not affiliated with Trade Me.'), `${path} has the disclaimer`);
+    assert.ok(html.includes('href="/privacy"'), `${path} links to the privacy page`);
+    assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/, `${path} loads no third-party fonts`);
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${path} has exactly one h1`);
     assert.doesNotMatch(html, /\sstyle=|\son[a-z]+=/i, `${path} has no inline styles or handlers (CSP)`);
   }

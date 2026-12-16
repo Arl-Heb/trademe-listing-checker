@@ -32,8 +32,8 @@ reads the page in your own browser.
 ## Design
 
 Marketplace feel without copying Trade Me: light grey page, white cards,
-blue (`#0067b1`) for anything clickable, yellow only as a highlighter.
-Red/amber/green are only ever risk levels. Figtree for everything.
+blue (`#0067b1`) for links and most buttons, gold (`#ffb238`) for the header rule and the main call to action.
+Red/amber/green are only ever risk levels. Schibsted Grotesk, self-hosted. Trade Me's own font (Story Sans by Klim) is custom, so this is the closest free grotesk.
 
 No risk score on purpose. There's no honest way to turn four keyword rules
 into a percentage.
