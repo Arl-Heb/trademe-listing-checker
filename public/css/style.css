@@ -1,15 +1,5 @@
-/* Listing Checker design system
-   --------------------------------------------------------------------------
-   A marketplace look that will feel familiar to Trade Me buyers without
-   copying it: cool light-grey page, white listing-style cards, a confident
-   marketplace blue for anything you can click, and a warm yellow used only as
-   a highlighter (the wordmark and the evidence marks). Red, amber and green
-   are reserved for risk levels and never used for buttons or links.
-
-   Type: Figtree throughout, a friendly geometric sans, heavy for headings and
-   with tabular figures for prices and counts.
-
-   Spacing runs on a 4px base: --space-1 (4px) up to --space-10 (128px). */
+/* light grey page, white cards, blue for actions, yellow only as a highlighter.
+   red/amber/green are reserved for risk levels. 4px spacing scale. */
 
 :root {
   /* surfaces */

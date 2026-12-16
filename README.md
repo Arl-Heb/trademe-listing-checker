@@ -66,7 +66,7 @@ public/js/checker.js           import, form, validation and submit
 public/js/report.js            builds the assessment report (text nodes only, never innerHTML)
 public/js/content.js           plain-English wording for each rule, risk level and AI state
 test/                          unit and HTTP tests (npm test), browser tests in test/e2e (npm run test:e2e)
-docs/overhaul.md               audit, design rationale and roadmap for the redesign
+docs/notes.md                  notes on the redesign and what is planned next
 ```
 
 `services/checkListing.js` is deliberately the only place that knows how a risk level gets decided. The route handler in `server.js` just validates the request and calls it, so the same logic could be reused from a CLI or a test without dragging Express along with it.
@@ -83,11 +83,11 @@ Practically, it only ever fetches `trademe.co.nz` listing URLs (`https://` only,
 
 ## Design
 
-A marketplace look that should feel familiar to Trade Me buyers without copying Trade Me: a light-grey page, white listing-style cards, a deep blue hero with a big link bar, a confident blue for anything clickable, and yellow only as a highlighter. Red, amber and green are reserved for risk levels, so a button never reads as a verdict. Figtree throughout, loaded from Google Fonts. The reasoning, palette and component rules are in `docs/overhaul.md`.
+A marketplace look that should feel familiar to Trade Me buyers without copying Trade Me: a light-grey page, white listing-style cards, a deep blue hero with a big link bar, a confident blue for anything clickable, and yellow only as a highlighter. Red, amber and green are reserved for risk levels, so a button never reads as a verdict. Figtree throughout, loaded from Google Fonts. More in `docs/notes.md`.
 
 ## Status
 
-End to end and working: import or manual entry, pattern rules and the AI fallback, an assessment report with evidence and next steps, and supporting guide pages. Planned next steps are in `docs/overhaul.md`.
+End to end and working: import or manual entry, pattern rules and the AI fallback, an assessment report with evidence and next steps, and supporting guide pages. Planned next steps are in `docs/notes.md`.
 
 
 
