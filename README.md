@@ -1,10 +1,3 @@
-
-<img width="515" height="899" alt="image" src="https://github.com/user-attachments/assets/5c0cb27f-b237-4be1-83cf-33227ec56c18" />
-
-
-
-
-
 # Trade Me Listing Checker
 
 A small tool for NZ buyers to sanity-check a Trade Me listing before they bid or buy. Paste in the title, description, price, category, and (optionally) the seller's feedback stats, and it flags patterns commonly associated with counterfeit goods or scam listings.
@@ -13,7 +6,11 @@ It works in two stages. A free, local pattern-matching pass runs first and catch
 
 The result is a report: a risk level (low / medium / high), each finding with the exact listing text that triggered it kept separate from what it might mean, whether the AI second opinion ran (and why not, if it didn't), and a checklist and seller questions based on what was found. A low result is always presented as "nothing found in what you entered", never as a verification.
 
-Alongside the checker there are short guides: buying advice, common red flags, how the checker works, and about.
+Alongside the checker there are short guides: buying advice, common red flags, how the checker works, about, and a privacy page.
+
+![Checker home page](docs/screenshots/home.png)
+
+![A high risk report, with each finding next to the listing text that triggered it](docs/screenshots/report.png)
 
 ## Why
 
@@ -47,9 +44,9 @@ Then open `http://localhost:3000`.
 
 `npm install` also downloads a Chromium build for Playwright (used by the link import below), which is a few hundred MB and can take a minute the first time.
 
-Run the tests with `npm test`. That covers the pattern rules, request validation, the second opinion's failure handling, URL validation and the HTTP routes (security headers, pages, 404s), all offline.
+Run the tests with `npm test` (64 tests). That covers the pattern rules, request validation, the second opinion's failure handling, URL validation and the HTTP routes (security headers, pages, 404s), all offline.
 
-`npm run test:e2e` runs browser tests with Playwright against the real app: every result state, XSS payloads in findings and AI notes, form validation, import states, navigation, the mobile menu and horizontal overflow at phone and tablet widths. `/api/check` is stubbed per test so no AI key is needed. Set `PLAYWRIGHT_CHROMIUM_PATH` to use a Chromium other than the one `npm install` downloads.
+`npm run test:e2e` runs 20 browser tests with Playwright against the real app: every result state, XSS payloads in findings and AI notes, form validation, import states, navigation, the mobile menu and horizontal overflow at phone and tablet widths. `/api/check` is stubbed per test so no AI key is needed. Set `PLAYWRIGHT_CHROMIUM_PATH` to use a Chromium other than the one `npm install` downloads.
 
 ## Project layout
 
@@ -87,8 +84,6 @@ A marketplace look that should feel familiar to Trade Me buyers without copying 
 
 ## Status
 
-End to end and working: import or manual entry, pattern rules and the AI fallback, an assessment report with evidence and next steps, and supporting guide pages. Planned next steps are in `docs/notes.md`.
+End to end and working: import or manual entry, pattern rules and the AI fallback, an assessment report with evidence and next steps, and supporting guide pages. All 84 tests pass.
 
-
-
-
+The last big round of work was a redesign of the whole front end. Along with the new look it fixed a few real problems: listing text in findings could be run as HTML (an imported description with an `<img onerror>` in it would have executed), an empty form came back as "low risk", and the AI being down looked the same as a clean result. Details and planned next steps are in `docs/notes.md`.
