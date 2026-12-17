@@ -57,9 +57,35 @@ function getClient() {
   return new AiClient({ apiKey: process.env.AI_API_KEY });
 }
 
-async function getSecondOpinion(listing) {
-  const client = getClient();
-  if (!client) return null;
+const CONCERN_LEVELS = new Set(['none', 'low', 'medium', 'high']);
+// the notes end up on screen, keep a ceiling on them even though max_tokens
+// already bounds the response
+const MAX_NOTES_LENGTH = 2000;
+
+// the schema should guarantee this shape, but a model response is still
+// external input, so check it rather than trusting it. anything off returns null
+// and is treated as a failed second opinion, never as "no concerns"
+function parseOpinion(text) {
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object') return null;
+  if (!CONCERN_LEVELS.has(parsed.concern_level)) return null;
+  if (typeof parsed.notes !== 'string') return null;
+  return { concernLevel: parsed.concern_level, notes: parsed.notes.trim().slice(0, MAX_NOTES_LENGTH) };
+}
+
+// always resolves, never throws. the status matters as much as the opinion: the
+// UI needs to tell "the AI looked and found nothing" apart from "the AI never
+// looked", otherwise an outage reads like a clean bill of health.
+//   { status: 'used', concernLevel, notes }
+//   { status: 'not-configured' }  no AI_API_KEY on the server
+//   { status: 'failed' }          outage, timeout, bad key, or a malformed reply
+async function getSecondOpinion(listing, { client = getClient() } = {}) {
+  if (!client) return { status: 'not-configured' };
 
   try {
     const response = await client.messages.create(
@@ -73,17 +99,19 @@ async function getSecondOpinion(listing) {
       { timeout: REQUEST_TIMEOUT_MS },
     );
 
-    const textBlock = response.content.find((block) => block.type === 'text');
-    if (!textBlock) return null;
-
-    const parsed = JSON.parse(textBlock.text);
-    return { concernLevel: parsed.concern_level, notes: parsed.notes };
+    const textBlock = response?.content?.find((block) => block.type === 'text');
+    const opinion = textBlock ? parseOpinion(textBlock.text) : null;
+    if (!opinion) {
+      console.error('Second opinion response was not in the expected shape');
+      return { status: 'failed' };
+    }
+    return { status: 'used', ...opinion };
   } catch (err) {
     // an outage, a bad key, or a timeout shouldn't take the whole check down,
     // the pattern rules already ran and can stand on their own
     console.error('Second opinion request failed:', err.message);
-    return null;
+    return { status: 'failed' };
   }
 }
 
-module.exports = { getSecondOpinion, isConfigured };
+module.exports = { getSecondOpinion, isConfigured, parseOpinion, buildListingSummary };

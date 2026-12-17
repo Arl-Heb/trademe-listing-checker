@@ -123,3 +123,53 @@ test('computeRiskLevel takes the highest severity across rules and the second op
   assert.equal(patterns.computeRiskLevel([], 'medium'), 'medium');
   assert.equal(patterns.computeRiskLevel([], 'low'), 'low');
 });
+
+// evidence is what the report shows as "observed in the listing", it has to be
+// the listing's own words, in the field they came from
+test('hedge language evidence quotes the original text and field', () => {
+  const [hit] = patterns.runChecks({ title: 'Wireless Earbuds – GENERIC', description: 'plain' });
+  assert.deepEqual(hit.evidence, [{ field: 'title', match: 'GENERIC', context: 'Wireless Earbuds – GENERIC' }]);
+});
+
+test('evidence context is trimmed with ellipses on long text', () => {
+  const description = `${'a'.repeat(100)} inspired by ${'b'.repeat(100)}`;
+  const hit = patterns.runChecks({ title: 'Shoes', description }).find((result) => result.id === 'hedge-language');
+  assert.equal(hit.evidence[0].field, 'description');
+  assert.ok(hit.evidence[0].context.startsWith('…'));
+  assert.ok(hit.evidence[0].context.endsWith('…'));
+  assert.ok(hit.evidence[0].context.includes('inspired by'));
+});
+
+test('vague sourcing evidence records the phrase and what was missing', () => {
+  const hit = patterns.runChecks({ title: 'Watch', description: 'Direct import.' }).find((r) => r.id === 'vague-sourcing');
+  assert.equal(hit.evidence[0].match, 'Direct import');
+  assert.deepEqual(hit.missing, ['condition', 'local stock']);
+});
+
+test('seller feedback evidence names the values that tripped it', () => {
+  const hit = patterns
+    .runChecks({ title: 'Laptop', description: 'x', price: 900, sellerFeedback: { reviewCount: 1 } })
+    .find((r) => r.id === 'seller-feedback');
+  assert.deepEqual(hit.evidence, [
+    { field: 'reviewCount', match: '1 review' },
+    { field: 'price', match: '$900' },
+  ]);
+});
+
+test('templated description evidence includes the placeholder itself', () => {
+  const hit = patterns
+    .runChecks({ title: 'Watch', description: 'Buy this [Product Name] today.' })
+    .find((r) => r.id === 'templated-description');
+  assert.equal(hit.evidence[0].match, '[Product Name]');
+});
+
+test('every triggered rule includes an evidence list', () => {
+  const triggered = patterns.runChecks({
+    title: 'Generic watch',
+    description: 'Ships from overseas. [Name]   here   100% authentic, premium quality, fast shipping',
+    price: 500,
+    sellerFeedback: { reviewCount: 1, memberSince: new Date().toISOString() },
+  });
+  assert.equal(triggered.length, 4);
+  for (const result of triggered) assert.ok(Array.isArray(result.evidence) && result.evidence.length > 0, result.id);
+});
