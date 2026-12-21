@@ -48,6 +48,8 @@ Run the tests with `npm test` (64 tests). That covers the pattern rules, request
 
 `npm run test:e2e` runs 20 browser tests with Playwright against the real app: every result state, XSS payloads in findings and AI notes, form validation, import states, navigation, the mobile menu and horizontal overflow at phone and tablet widths. `/api/check` is stubbed per test so no AI key is needed. Set `PLAYWRIGHT_CHROMIUM_PATH` to use a Chromium other than the one `npm install` downloads.
 
+GitHub Actions runs both, plus `npm audit`, on every pull request. Dependency versions are pinned, so updating one is a deliberate change to `package.json`. `CHECKLIST.md` is the list to go through before merging.
+
 ## Project layout
 
 ```
